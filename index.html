@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stopwatch — Task 02</title>
+
+  <!-- Google Fonts
+       Orbitron  → bold, futuristic numerals for the timer
+       Rajdhani  → clean, geometric weight for labels & buttons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Main stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ============================================================
+       PAGE WRAPPER
+       Everything is centred inside this single container.
+       ============================================================ -->
+  <div class="app">
+
+    <!-- ── Title ── -->
+    <h1 class="app-title">STOPWATCH</h1>
+
+    <!-- ============================================================
+         TIMER DISPLAY BLOCK
+         Contains an SVG progress ring (decorative accent)
+         and the HH:MM:SS.ms readout layered on top.
+         ============================================================ -->
+    <div class="timer-wrapper">
+
+      <!-- SVG ring drawn behind the time display.
+           The animated stroke is controlled via JS
+           (stroke-dashoffset changes every tick). -->
+      <svg class="ring-svg" viewBox="0 0 200 200">
+        <!-- Grey background track (full circle) -->
+        <circle class="ring-bg"
+                cx="100" cy="100" r="88"
+                stroke-dasharray="553"
+                stroke-dashoffset="0" />
+        <!-- Coloured progress arc (animated by JS) -->
+        <circle class="ring-progress" id="ringProgress"
+                cx="100" cy="100" r="88"
+                stroke-dasharray="553"
+                stroke-dashoffset="553" />
+      </svg>
+
+      <!-- Time readout (updated every 10 ms by JS) -->
+      <div class="timer-display">
+        <span id="hours"  class="time-part">00</span><span class="sep">:</span>
+        <span id="minutes" class="time-part">00</span><span class="sep">:</span>
+        <span id="seconds" class="time-part">00</span><span class="sep sep-ms">.</span>
+        <span id="millis" class="time-part time-ms">00</span>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         CONTROL BUTTONS
+         Start / Pause  –  Lap  –  Reset
+         The Start/Pause button text is swapped by JS.
+         ============================================================ -->
+    <div class="controls">
+      <!-- Primary action: starts or pauses the timer -->
+      <button class="btn btn-primary" id="btnStartPause">START</button>
+
+      <!-- Records the current elapsed time as a lap -->
+      <button class="btn btn-secondary" id="btnLap" disabled>LAP</button>
+
+      <!-- Resets everything back to 00:00:00.00 -->
+      <button class="btn btn-reset" id="btnReset" disabled>RESET</button>
+    </div>
+
+    <!-- ============================================================
+         LAP LIST
+         Header row + scrollable list of recorded laps.
+         The <ul> is populated dynamically by JavaScript;
+         an empty-state message is shown when there are no laps.
+         ============================================================ -->
+    <div class="laps-section">
+      <!-- Column headers -->
+      <div class="laps-header">
+        <span class="lap-col lap-col-num">#</span>
+        <span class="lap-col lap-col-split">Split</span>
+        <span class="lap-col lap-col-total">Total</span>
+      </div>
+
+      <!-- Scrollable container -->
+      <ul class="laps-list" id="lapsList">
+        <!-- JS inserts <li> elements here -->
+      </ul>
+
+      <!-- Shown when no laps have been recorded yet -->
+      <p class="laps-empty" id="lapsEmpty">No laps recorded yet.</p>
+    </div>
+
+  </div><!-- end .app -->
+
+  <!-- Main JavaScript – stopwatch logic -->
+  <script src="script.js"></script>
+</body>
+</html>

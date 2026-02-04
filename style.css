@@ -1,0 +1,518 @@
+/* =============================================
+   STOPWATCH — Task 02
+   css/style.css
+
+   TABLE OF CONTENTS
+   1.  CSS Variables & Reset
+   2.  Body / App Shell
+   3.  App Title
+   4.  Timer Wrapper & SVG Ring
+   5.  Timer Display (numbers)
+   6.  Control Buttons
+   7.  Lap Section Layout
+   8.  Lap List Items
+   9.  Empty-State Message
+  10.  Responsive Adjustments
+  11.  Subtle Animations / Keyframes
+   ============================================= */
+
+
+/* ─────────────────────────────────────────────
+   1. CSS VARIABLES & RESET
+   All theme tokens live here.  Change one value
+   and it ripples through the whole page.
+   ───────────────────────────────────────────── */
+:root {
+  /* ── Colours ── */
+  --clr-bg:            #111318;      /* deepest background     */
+  --clr-surface:       #1a1d26;      /* card / panel surface   */
+  --clr-surface-alt:   #222736;      /* slightly lighter panel */
+  --clr-border:        #2c3044;      /* subtle divider lines   */
+
+  --clr-accent:        #00e5ff;      /* cyan – primary accent  */
+  --clr-accent-dim:    #00b8cc;      /* darker cyan for hover  */
+  --clr-accent-glow:   rgba(0, 229, 255, 0.25);  /* glow halo */
+
+  --clr-green:         #00e676;      /* lap / start green      */
+  --clr-green-dim:     #00c45f;
+  --clr-green-glow:    rgba(0, 230, 118, 0.3);
+
+  --clr-red:           #ff5252;      /* reset red              */
+  --clr-red-dim:       #e64545;
+  --clr-red-glow:      rgba(255, 82, 82, 0.3);
+
+  --clr-text:          #e8eaef;      /* main text             */
+  --clr-text-muted:    #7a7f94;      /* secondary / labels    */
+  --clr-text-dark:     #111318;      /* text on coloured btns */
+
+  /* Ring colours (gradient stops) */
+  --ring-start:        #00e5ff;      /* cyan                  */
+  --ring-end:          #00e676;      /* emerald               */
+
+  /* ── Typography ── */
+  --font-timer:  'Orbitron',  monospace;
+  --font-body:   'Rajdhani',  sans-serif;
+
+  /* ── Spacing ── */
+  --space-xs:  0.35rem;
+  --space-sm:  0.75rem;
+  --space-md:  1.5rem;
+  --space-lg:  2.5rem;
+  --space-xl:  3.5rem;
+
+  /* ── Borders & Radii ── */
+  --radius:    10px;
+  --radius-lg: 18px;
+
+  /* ── Motion ── */
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --dur:  0.25s;
+}
+
+/* Universal reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin:     0;
+  padding:    0;
+}
+
+html, body {
+  height: 100%;                   /* let flex centering work  */
+}
+
+body {
+  font-family:      var(--font-body);
+  background-color: var(--clr-bg);
+  color:            var(--clr-text);
+  min-height:       100vh;
+  display:          flex;
+  align-items:      center;
+  justify-content:  center;
+  /* subtle radial gradient for depth */
+  background-image: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    rgba(0, 229, 255, 0.04) 0%,
+    transparent 70%
+  );
+}
+
+
+/* ─────────────────────────────────────────────
+   2. BODY / APP SHELL
+   Single centred column that holds everything.
+   ───────────────────────────────────────────── */
+.app {
+  width:          100%;
+  max-width:      420px;
+  padding:        var(--space-lg) var(--space-md);
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            var(--space-md);
+}
+
+
+/* ─────────────────────────────────────────────
+   3. APP TITLE
+   ───────────────────────────────────────────── */
+.app-title {
+  font-family:    var(--font-timer);
+  font-size:      0.85rem;
+  font-weight:    700;
+  letter-spacing: 6px;
+  color:          var(--clr-text-muted);
+  text-align:     center;
+}
+
+
+/* ─────────────────────────────────────────────
+   4. TIMER WRAPPER & SVG RING
+   The wrapper positions the SVG and the numbers
+   on top of each other using CSS Grid (both
+   children occupy the same single cell).
+   ───────────────────────────────────────────── */
+.timer-wrapper {
+  position:      relative;
+  width:         220px;
+  height:        220px;
+  display:       grid;
+  place-items:   center;          /* centres every child     */
+}
+
+/* The SVG fills the wrapper exactly */
+.ring-svg {
+  position:   absolute;
+  inset:      0;
+  width:      100%;
+  height:     100%;
+  transform:  rotate(-90deg);     /* 0° is at 12-o'clock     */
+}
+
+/* ── Grey background circle (full track) ── */
+.ring-bg {
+  fill:           none;
+  stroke:         var(--clr-border);
+  stroke-width:   8;
+  stroke-linecap: round;
+}
+
+/* ── Coloured progress arc ──
+   stroke-dasharray = circumference (2πr ≈ 553)
+   stroke-dashoffset is animated by JS every tick.
+   A conic gradient is faked via an SVG filter;
+   here we just use a solid cyan that can be
+   swapped to a gradient in future iterations. */
+.ring-progress {
+  fill:           none;
+  stroke:         url(#ringGradient);   /* defined via CSS; falls back to cyan */
+  stroke:         var(--clr-accent);    /* solid fallback */
+  stroke-width:   8;
+  stroke-linecap: round;
+  transition:     stroke-dashoffset 0.1s linear;
+  /* Glow effect via drop-shadow filter */
+  filter:         drop-shadow(0 0 6px var(--clr-accent-glow));
+}
+
+
+/* ─────────────────────────────────────────────
+   5. TIMER DISPLAY (numbers)
+   Sits on top of the SVG ring via z-index.
+   ───────────────────────────────────────────── */
+.timer-display {
+  position:   relative;           /* above the absolute SVG  */
+  z-index:    1;
+  display:    flex;
+  align-items: center;
+  gap:        0;                  /* separators handle space */
+  /* Subtle text glow */
+  text-shadow: 0 0 20px var(--clr-accent-glow);
+}
+
+/* Each two-digit segment */
+.time-part {
+  font-family:  var(--font-timer);
+  font-size:    2.6rem;
+  font-weight:  700;
+  color:        #fff;
+  line-height:  1;
+  min-width:    1.15em;
+  text-align:   center;
+  /* Tabular figures keep width stable as digits change */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Colon / dot separators */
+.sep {
+  font-family:  var(--font-timer);
+  font-size:    2.2rem;
+  font-weight:  400;
+  color:        var(--clr-accent);
+  margin:       0 0.05em;
+  line-height:  1;
+}
+
+/* The dot before milliseconds is smaller */
+.sep-ms {
+  font-size:    2rem;
+  margin-right: 0.08em;
+}
+
+/* Millisecond digits – slightly smaller & dimmer */
+.time-ms {
+  font-size: 1.8rem;
+  color:     var(--clr-text-muted);
+}
+
+
+/* ─────────────────────────────────────────────
+   6. CONTROL BUTTONS
+   Three buttons in a single row.
+   Each has its own colour identity + hover glow.
+   ───────────────────────────────────────────── */
+.controls {
+  display:        flex;
+  gap:            var(--space-sm);
+  justify-content: center;
+  width:          100%;
+}
+
+/* ── Shared button base ── */
+.btn {
+  font-family:    var(--font-body);
+  font-size:      0.88rem;
+  font-weight:    600;
+  letter-spacing: 2.5px;
+  padding:        0.7rem 0;
+  border:         none;
+  border-radius:  var(--radius);
+  cursor:         pointer;
+  flex:           1;                /* equal width columns    */
+  max-width:      120px;
+  transition:     background var(--dur) var(--ease),
+                  transform  var(--dur) var(--ease),
+                  box-shadow var(--dur) var(--ease),
+                  opacity    var(--dur) var(--ease);
+  outline:        none;
+}
+
+/* Lift on hover */
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+/* Press-down feedback */
+.btn:active:not(:disabled) {
+  transform: translateY(0px);
+}
+
+/* Disabled look */
+.btn:disabled {
+  opacity: 0.35;
+  cursor:  not-allowed;
+}
+
+/* ── Primary – Start / Pause ──
+   Cyan when paused (start state), swaps to green
+   when running.  The class .running is toggled by JS. */
+.btn-primary {
+  background: var(--clr-accent);
+  color:      var(--clr-text-dark);
+  box-shadow: 0 4px 14px var(--clr-accent-glow);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--clr-accent-dim);
+  box-shadow: 0 6px 20px var(--clr-accent-glow);
+}
+
+/* Green variant applied by JS while timer is running */
+.btn-primary.running {
+  background: var(--clr-green);
+  box-shadow: 0 4px 14px var(--clr-green-glow);
+}
+.btn-primary.running:hover:not(:disabled) {
+  background: var(--clr-green-dim);
+  box-shadow: 0 6px 20px var(--clr-green-glow);
+}
+
+/* ── Secondary – Lap ── */
+.btn-secondary {
+  background: var(--clr-surface-alt);
+  color:      var(--clr-text);
+  border:     1px solid var(--clr-border);
+  box-shadow: none;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--clr-border);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* ── Reset – Red ── */
+.btn-reset {
+  background: var(--clr-surface-alt);
+  color:      var(--clr-red);
+  border:     1px solid var(--clr-border);
+  box-shadow: none;
+}
+.btn-reset:hover:not(:disabled) {
+  background: var(--clr-red);
+  color:      #fff;
+  box-shadow: 0 4px 16px var(--clr-red-glow);
+}
+
+
+/* ─────────────────────────────────────────────
+   7. LAP SECTION LAYOUT
+   ───────────────────────────────────────────── */
+.laps-section {
+  width:          100%;
+  max-height:     260px;          /* caps the scrollable area */
+  display:        flex;
+  flex-direction: column;
+  background:     var(--clr-surface);
+  border:         1px solid var(--clr-border);
+  border-radius:  var(--radius-lg);
+  overflow:       hidden;         /* clips the scrollbar radius */
+}
+
+/* ── Column header row ── */
+.laps-header {
+  display:        flex;
+  justify-content: space-between;
+  padding:        0.6rem var(--space-sm);
+  border-bottom:  1px solid var(--clr-border);
+  background:     var(--clr-surface-alt);
+}
+
+/* Each header label */
+.lap-col {
+  font-size:      0.72rem;
+  font-weight:    600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color:          var(--clr-text-muted);
+}
+
+/* Fine-tune column widths to match the list items */
+.lap-col-num   { width: 28px; text-align: center; }
+.lap-col-split { flex: 1;     text-align: center; }
+.lap-col-total { flex: 1;     text-align: center; }
+
+/* ── Scrollable list ── */
+.laps-list {
+  list-style:    none;
+  overflow-y:    auto;
+  flex:          1;               /* fills remaining height   */
+  /* Custom scrollbar (Chrome / Edge) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--clr-border) transparent;
+}
+
+/* Scrollbar track + thumb (WebKit) */
+.laps-list::-webkit-scrollbar       { width: 6px; }
+.laps-list::-webkit-scrollbar-track { background: transparent; }
+.laps-list::-webkit-scrollbar-thumb {
+  background:    var(--clr-border);
+  border-radius: 3px;
+}
+
+
+/* ─────────────────────────────────────────────
+   8. LAP LIST ITEMS
+   Each <li> is a single row: number | split | total
+   The most-recent lap gets a subtle highlight on
+   insertion (animation defined at bottom).
+   ───────────────────────────────────────────── */
+.lap-item {
+  display:        flex;
+  justify-content: space-between;
+  align-items:    center;
+  padding:        0.55rem var(--space-sm);
+  border-bottom:  1px solid var(--clr-border);
+  /* Slide-in animation (added via class in JS) */
+  animation:      lapSlideIn 0.3s var(--ease) both;
+}
+
+/* Remove bottom border on the very last item */
+.lap-item:last-child {
+  border-bottom: none;
+}
+
+/* Hover – subtle background shift */
+.lap-item:hover {
+  background: rgba(0, 229, 255, 0.04);
+}
+
+/* ── Lap number badge ── */
+.lap-number {
+  width:          28px;
+  text-align:     center;
+  font-family:    var(--font-timer);
+  font-size:      0.78rem;
+  font-weight:    700;
+  color:          var(--clr-accent);
+  background:     rgba(0, 229, 255, 0.1);
+  border-radius:  6px;
+  padding:        0.2rem 0;
+}
+
+/* ── Time values (split & total) ── */
+.lap-split,
+.lap-total {
+  flex:        1;
+  text-align:  center;
+  font-family: var(--font-timer);
+  font-size:   0.82rem;
+  color:       var(--clr-text);
+}
+
+/* Total is slightly brighter */
+.lap-total {
+  color: rgba(232, 234, 239, 0.75);
+}
+
+/* ── Fastest lap – green accent ──
+   Class .fastest is added by JS to the quickest lap. */
+.lap-item.fastest .lap-split {
+  color: var(--clr-green);
+}
+.lap-item.fastest .lap-number {
+  color:      var(--clr-green);
+  background: rgba(0, 230, 118, 0.12);
+}
+
+
+/* ─────────────────────────────────────────────
+   9. EMPTY-STATE MESSAGE
+   Shown when no laps exist; hidden by JS once
+   the first lap is pushed.
+   ───────────────────────────────────────────── */
+.laps-empty {
+  text-align:  center;
+  padding:     var(--space-md);
+  font-size:   0.82rem;
+  color:       var(--clr-text-muted);
+  font-style:  italic;
+}
+
+
+/* ─────────────────────────────────────────────
+  10. RESPONSIVE ADJUSTMENTS
+   ───────────────────────────────────────────── */
+
+/* ── Tablet & smaller (≤ 480 px) ── */
+@media (max-width: 480px) {
+  .app {
+    padding: var(--space-md) var(--space-sm);
+    gap:     var(--space-sm);
+  }
+
+  /* Shrink the ring + display */
+  .timer-wrapper {
+    width:  190px;
+    height: 190px;
+  }
+  .time-part   { font-size: 2.1rem; }
+  .sep         { font-size: 1.8rem; }
+  .time-ms     { font-size: 1.5rem; }
+
+  /* Slightly smaller buttons */
+  .btn {
+    font-size:     0.8rem;
+    letter-spacing: 2px;
+    padding:       0.6rem 0;
+  }
+
+  /* Shorter lap panel */
+  .laps-section { max-height: 200px; }
+}
+
+/* ── Very small phones (≤ 340 px) ── */
+@media (max-width: 340px) {
+  .timer-wrapper {
+    width:  160px;
+    height: 160px;
+  }
+  .time-part { font-size: 1.7rem; }
+  .sep       { font-size: 1.5rem; }
+  .time-ms   { font-size: 1.2rem; }
+
+  .btn { max-width: 90px; }
+}
+
+
+/* ─────────────────────────────────────────────
+  11. KEYFRAMES
+   lapSlideIn – new lap slides down from above
+   ───────────────────────────────────────────── */
+@keyframes lapSlideIn {
+  from {
+    opacity:   0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity:   1;
+    transform: translateY(0);
+  }
+}
